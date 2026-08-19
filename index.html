@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<title>八字旺衰判断 V4.1</title>
+<style>
+:root{
+  --bg:#f5f4f1; --card:#fff; --ink:#292722; --muted:#89847c; --line:#e5e2dc;
+  --soft:#f6f3ee; --dark:#302d29; --hi:#fff4d9;
+  --wood:#2f8f46; --fire:#d94a28; --earth:#8a5b2b; --metal:#a07a00; --water:#2f7df6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:800px;margin:0 auto;padding:14px 10px 50px}
+h1{font-size:23px;margin:10px 3px 5px}
+.sub{font-size:13px;color:var(--muted);margin:0 3px;line-height:1.65}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-top:12px}
+.title{font-size:16px;font-weight:760;margin-bottom:10px}
+.select-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.sel label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px 2px}
+select{width:100%;height:42px;border:1px solid #ddd8cf;border-radius:10px;background:#fff;font-size:16px;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+button{height:44px;border:0;border-radius:11px;font-size:15px;cursor:pointer}
+.secondary{background:#eeeae3;color:var(--ink)}
+.primary{background:var(--dark);color:white;font-weight:700}
+.err{font-size:13px;color:#9b4035;margin-top:9px}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.hidden{display:none}
+
+/* 八字盘 */
+.bazi-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:white}
+.bazi-table th,.bazi-table td{border-bottom:1px solid var(--line);text-align:center;padding:7px 3px}
+.bazi-table tr:last-child th,.bazi-table tr:last-child td{border-bottom:0}
+.bazi-table th{width:16%;font-size:12px;color:#9b968e;font-weight:500;background:#fbfbfa}
+.bazi-table .head{font-size:12px;color:#88837b;background:#fff}
+.bazi-table .star{font-weight:700;font-size:14px;background:#fafafa}
+.bazi-table .stem,.bazi-table .branch{font-family:"STKaiti","KaiTi","楷体",serif;font-size:26px;font-weight:750;line-height:1.15}
+.bazi-table .hiddenstem{font-size:12px;line-height:1.55;color:#666}
+.bazi-table td.active{background:var(--hi)!important;box-shadow:inset 0 0 0 1px #efd291}
+.el-木{color:var(--wood)} .el-火{color:var(--fire)} .el-土{color:var(--earth)}
+.el-金{color:var(--metal)} .el-水{color:var(--water)}
+.eflag{display:inline-flex;align-items:center;gap:2px}
+.eicon{font-size:.72em;line-height:1;vertical-align:middle;opacity:.95}
+.hiddenstem .eflag{font-weight:600}
+
+.result-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.badge{display:inline-block;padding:7px 11px;border-radius:999px;background:#eee9df;font-weight:760}
+.score{font-size:39px;font-weight:800;text-align:right;line-height:1}
+.score small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.box{background:#faf8f4;border-radius:11px;padding:10px}
+.box span{display:block;font-size:12px;color:var(--muted)}
+.box b{display:block;font-size:17px;margin-top:3px}
+.tag{display:inline-block;padding:5px 8px;border-radius:999px;background:#f1ece3;margin:4px 5px 0 0;font-size:12px}
+
+/* 解读卡 */
+.explain{background:white;border:1px solid var(--line);border-radius:15px;margin-top:12px;overflow:hidden}
+.explain-title{padding:13px 14px 6px;font-size:16px;font-weight:760;line-height:1.45}
+.explain-body{padding:0 14px 14px}
+.explain-body p{font-size:13px;line-height:1.85;margin:9px 0 0;color:#45413b}
+.detail-panel{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.detail-panel.open{display:block}
+.score-click{border:0;background:transparent;height:auto;padding:0;cursor:pointer;font:inherit}
+.score-click:focus{outline:2px solid #e2c88b;outline-offset:2px;border-radius:7px}
+.score-chip{display:inline-block;padding:4px 8px;border-radius:999px;font-size:13px;font-weight:780;line-height:1.2}
+.score-chip.plus{background:#eaf5ed;color:#2f7d48}
+.score-chip.minus{background:#faece8;color:#b24d34}
+.score-chip.zero{background:#f1efe9;color:#666}
+.score-cumulative{display:block;font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.score-hint{font-size:10px;color:#a09a91;margin-top:2px}
+.bazi-table .score-row td,.bazi-table .score-row th{background:#fcfbf8}
+
+.score-row-label{font-size:11px;color:#8e887f;font-weight:600}
+.score-cell-btn{border:0;background:transparent;height:auto;padding:2px 1px;cursor:pointer;width:100%;font:inherit}
+.score-cell-btn:focus{outline:2px solid #e1c67f;outline-offset:1px;border-radius:7px}
+.score-chip{display:inline-block;padding:4px 7px;border-radius:999px;font-size:12px;font-weight:780;white-space:nowrap}
+.score-chip.plus{background:#eaf5ed;color:#2f7d48}
+.score-chip.minus{background:#faece8;color:#b24d34}
+.score-chip.zero{background:#f1efe9;color:#6e6962}
+.score-chip.base{background:#eef1f6;color:#657080}
+.bazi-table tr.score-summary-row th,
+.bazi-table tr.score-summary-row td{background:#fcfbf8}
+.score-detail-wrap{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.score-detail-wrap.open{display:block}
+.score-detail-title{font-size:15px;font-weight:760;margin-bottom:8px}
+.score-detail-text{font-size:13px;line-height:1.85;color:#45413b}
+.score-detail-formula{margin-top:8px;background:#f8f6f1;border-radius:10px;padding:9px 10px;font-size:12px;line-height:1.7;color:#625c53}
+.breakdown{margin-top:4px}
+.breakdown-head{font-size:12px;color:#777168;margin-bottom:6px}
+.breakdown-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed #e4ded4}
+.breakdown-row:last-child{border-bottom:0}
+.breakdown-name{font-size:12px;line-height:1.55;color:#4d4841}
+.breakdown-name small{display:block;color:#928b82;margin-top:1px}
+.breakdown-score{font-size:13px;font-weight:780;white-space:nowrap}
+.breakdown-score.plus{color:#2f7d48}
+.breakdown-score.minus{color:#b24d34}
+.breakdown-score.zero{color:#777}
+.breakdown-total{margin-top:8px;padding-top:8px;border-top:1px solid #ddd6cc;display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:760}
+
+
+.bazi-table .score-row td.active-score{background:#fff8e7}
+
+.explain-body .mini-wrap{margin-top:12px}
+.mini-wrap{margin-top:10px}
+.callout{margin-top:10px;background:#f8f6f1;border-radius:10px;padding:9px 10px;font-size:13px;line-height:1.75}
+.callout b{font-weight:760}
+.scoreline{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.scorepart{border-radius:10px;padding:9px 10px;background:#f7f5f0;border:1px solid #e7e1d8}
+.scorepart span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.scorepart b{font-size:17px}
+.scorepart.delta.plus b{color:#2f7d48}
+.scorepart.delta.minus b{color:#b24d34}
+.scorepart.running b{color:#26231f}
+.scoreformula{margin-top:7px;padding:8px 10px;border-radius:9px;background:#fbfaf7;font-size:12px;line-height:1.65;color:#625c53}
+.total-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+.total-table th,.total-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}
+.total-table th:first-child,.total-table td:first-child{text-align:left}
+.total-table th{color:var(--muted);font-weight:600;background:#faf9f6}
+.total-table tr:last-child td{font-weight:750;border-bottom:0}
+
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
+.five div{background:#faf8f4;border-radius:9px;padding:8px 3px;text-align:center}
+.five span{display:block;font-size:12px;color:var(--muted)}
+.five b{display:block;font-size:14px;margin-top:3px}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;font-size:13px}
+pre{white-space:pre-wrap;word-break:break-word;background:#f8f6f2;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:12px;line-height:1.7;color:#514c45}
+
+@media(max-width:480px){
+  .wrap{padding:9px 7px 36px}
+  h1{font-size:21px}
+  .card{padding:11px;border-radius:13px}
+  .select-grid{gap:4px}
+  select{font-size:14px;padding:0 1px}
+  .bazi-table th,.bazi-table td{padding:6px 2px}
+  .bazi-table .stem,.bazi-table .branch{font-size:24px}
+  .bazi-table .star{font-size:13px}
+  .bazi-table .hiddenstem{font-size:11px}
+  .explain-title{font-size:15px;padding:12px 11px 5px}
+  .explain-body{padding:0 10px 11px}
+  .score-chip{font-size:12px;padding:4px 7px}
+  .score-cumulative{font-size:9px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>八字旺衰判断</h1>
+  <p class="sub">选四柱后，直接对照原局解释日主为什么偏强、偏弱，以及喜用忌神从哪里得出。</p>
+
+  <div class="card">
+    <div class="title">选择四柱</div>
+    <div class="select-grid">
+      <div class="sel"><label>年柱</label><select id="year"></select></div>
+      <div class="sel"><label>月柱</label><select id="month"></select></div>
+      <div class="sel"><label>日柱</label><select id="day"></select></div>
+      <div class="sel"><label>时柱</label><select id="hour"></select></div>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="example">载入图中示例</button>
+      <button class="primary" id="calc">开始判断</button>
+    </div>
+    <div id="err" class="err"></div>
+    <p class="note" style="margin:8px 1px 0">下拉项按天干分组：甲、乙、丙、丁……依次排列；每组内按子丑寅卯顺序保留可组成的6个合法干支。</p>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <div class="title">原局</div>
+      <div id="mainChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="result-top">
+        <div>
+          <div class="note">旺衰结果</div>
+          <div class="badge" id="label"></div>
+          <div style="font-size:14px;margin-top:9px" id="dmText"></div>
+        </div>
+        <div class="score"><span id="score"></span><small>旺衰分 / 100</small></div>
+      </div>
+      <div class="two" style="grid-template-columns:1fr">
+        <div class="box"><span>最终得分</span><b id="finalRunning"></b></div>
+      </div>
+      <div style="margin-top:13px"><b>喜用：</b><div id="fav"></div></div>
+      <div style="margin-top:8px"><b>忌神：</b><div id="avoid"></div></div>
+      <p class="note" id="favorReason"></p>
+    </div>
+
+    <div id="explanations"></div>
+
+    <div class="card">
+      <div class="title">五行力量对照</div>
+      <div class="five" id="five"></div>
+      <details>
+        <summary>查看具体计算依据</summary>
+        <pre id="technical"></pre>
+      </details>
+      <details>
+        <summary>查看本工具采用的量化规则</summary>
+        <pre id="rules"></pre>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEMS=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const BRANCHES=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const EL={"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+const YANG={"甲":1,"乙":0,"丙":1,"丁":0,"戊":1,"己":0,"庚":1,"辛":0,"壬":1,"癸":0};
+const HIDDEN={
+ "子":[["癸",1]],"丑":[["己",.6],["癸",.3],["辛",.1]],"寅":[["甲",.6],["丙",.3],["戊",.1]],
+ "卯":[["乙",1]],"辰":[["戊",.6],["乙",.3],["癸",.1]],"巳":[["丙",.6],["戊",.3],["庚",.1]],
+ "午":[["丁",.7],["己",.3]],"未":[["己",.6],["丁",.3],["乙",.1]],"申":[["庚",.6],["壬",.3],["戊",.1]],
+ "酉":[["辛",1]],"戌":[["戊",.6],["辛",.3],["丁",.1]],"亥":[["壬",.7],["甲",.3]]
+};
+const W={yearStem:8,monthStem:12,hourStem:12,yearBranch:4,monthBranch:40,dayBranch:14,hourBranch:10};
+const ELEMENTS=["木","火","土","金","水"];
+const GEN={"木":"火","火":"土","土":"金","金":"水","水":"木"};
+const CTRL={"木":"土","土":"水","水":"火","火":"金","金":"木"};
+const SEASON={"寅":"春","卯":"春","辰":"土季","巳":"夏","午":"夏","未":"土季","申":"秋","酉":"秋","戌":"土季","亥":"冬","子":"冬","丑":"土季"};
+const DOM={"春":"木","夏":"火","秋":"金","冬":"水","土季":"土"};
+const COEF={"旺":1.40,"相":1.20,"休":0.90,"囚":0.70,"死":0.50};
+const CLASH={"子":"午","午":"子","丑":"未","未":"丑","寅":"申","申":"寅","卯":"酉","酉":"卯","辰":"戌","戌":"辰","巳":"亥","亥":"巳"};
+const HARM=[["子","未"],["丑","午"],["寅","巳"],["卯","辰"],["申","亥"],["酉","戌"]];
+const BREAK=[["子","酉"],["丑","辰"],["寅","亥"],["卯","午"],["巳","申"],["未","戌"]];
+const SIX=[{a:"子",b:"丑",to:"土"},{a:"寅",b:"亥",to:"木"},{a:"卯",b:"戌",to:"火"},{a:"辰",b:"酉",to:"金"},{a:"巳",b:"申",to:"水"},{a:"午",b:"未",to:"土"}];
+const TRINES=[
+ {members:["申","子","辰"],to:"水",name:"申子辰三合水局"},
+ {members:["亥","卯","未"],to:"木",name:"亥卯未三合木局"},
+ {members:["寅","午","戌"],to:"火",name:"寅午戌三合火局"},
+ {members:["巳","酉","丑"],to:"金",name:"巳酉丑三合金局"}
+];
+const MEET=[
+ {members:["寅","卯","辰"],to:"木",name:"寅卯辰三会木"},
+ {members:["巳","午","未"],to:"火",name:"巳午未三会火"},
+ {members:["申","酉","戌"],to:"金",name:"申酉戌三会金"},
+ {members:["亥","子","丑"],to:"水",name:"亥子丑三会水"}
+];
+const JIAZI_GROUPS = STEMS.map((stem, stemIndex) => {
+  const validBranches = BRANCHES.filter((branch, branchIndex) => branchIndex % 2 === stemIndex % 2);
+  return {
+    stem,
+    items: validBranches.map(branch => stem + branch)
+  };
+});
+
+function fill(id){
+  const groups = JIAZI_GROUPS.map(group =>
+    `<optgroup label="${group.stem}干">` +
+    group.items.map(x=>`<option value="${x}">${x}</option>`).join("") +
+    `</optgroup>`
+  ).join("");
+  document.getElementById(id).innerHTML='<option value="">请选择</option>'+groups;
+}
+["year","month","day","hour"].forEach(fill);
+
+function stateFor(el,month){
+  const dom=DOM[SEASON[month]];
+  if(el===dom)return "旺";
+  if(GEN[dom]===el)return "相";
+  if(GEN[el]===dom)return "休";
+  if(CTRL[el]===dom)return "囚";
+  if(CTRL[dom]===el)return "死";
+  return "休";
+}
+function rel5(el,dm){
+  if(el===dm)return "比劫";
+  if(GEN[el]===dm)return "印";
+  if(GEN[dm]===el)return "食伤";
+  if(CTRL[dm]===el)return "财";
+  if(CTRL[el]===dm)return "官杀";
+  return "";
+}
+function tenGod(stem,dmStem){
+  if(stem===dmStem)return "日主";
+  const e=EL[stem],dm=EL[dmStem],same=YANG[stem]===YANG[dmStem];
+  if(e===dm)return same?"比肩":"劫财";
+  if(GEN[e]===dm)return same?"偏印":"正印";
+  if(GEN[dm]===e)return same?"食神":"伤官";
+  if(CTRL[dm]===e)return same?"偏财":"正财";
+  if(CTRL[e]===dm)return same?"七杀":"正官";
+  return "";
+}
+function rootInfo(stem,branches){
+  const el=EL[stem];let bonus=0,details=[];
+  branches.forEach(br=>{
+    HIDDEN[br].forEach((x,idx)=>{
+      if(EL[x[0]]===el){
+        const add=idx===0?.20:idx===1?.10:.05;
+        bonus+=add;
+        details.push(`${br}中有${x[0]}${idx===0?"本气根":idx===1?"中气根":"余气根"}`);
+      }
+    })
+  });
+  return {mult:1+Math.min(.35,bonus),details};
+}
+function add(o,e,v){o[e]=(o[e]||0)+v}
+function bTotal(b){return Object.values(b.contrib).reduce((s,v)=>s+v,0)}
+function supportRel(r){return r==="比劫"||r==="印"}
+function elClass(ch){return `el-${EL[ch]}`}
+
+function elIconByElement(el){
+  return {"木":"🌿","火":"🔥","土":"⛰","金":"◆","水":"💧"}[el] || "";
+}
+function tokenHTML(ch){
+  const el=EL[ch];
+  return `<span class="eflag ${elClass(ch)}"><span>${ch}</span><span class="eicon">${elIconByElement(el)}</span></span>`;
+}
+
+function scoreClass(delta){
+  if(delta>0.0001) return "plus";
+  if(delta<-0.0001) return "minus";
+  return "zero";
+}
+function scoreText(delta){
+  const n=Math.round(Number(delta));
+  if(n===0) return "0";
+  return `${n>0?"+":""}${n}`;
+}
+function fullChartHTML(r,scoreMap=null){
+  const stemStars=r.stems.map((s,i)=>i===2?"日主":tenGod(s,r.dmStem));
+  const stemScoreCells=[0,1,2,3].map(i=>{
+    if(i===2) return `<td></td>`;
+    const item=scoreMap?.stems?.[i];
+    if(!item) return `<td>—</td>`;
+    return `<td><button class="score-cell-btn" type="button" onclick="showScoreDetail('${item.id}')"><span class="score-chip ${scoreClass(item.delta)}">${scoreText(item.delta)} 分</span></button></td>`;
+  }).join("");
+  const branchScoreCells=[0,1,2,3].map(i=>{
+    const item=scoreMap?.branches?.[i];
+    if(!item) return `<td>—</td>`;
+    return `<td><button class="score-cell-btn" type="button" onclick="showScoreDetail('${item.id}')"><span class="score-chip ${scoreClass(item.delta)}">${scoreText(item.delta)} 分</span></button></td>`;
+  }).join("");
+
+  return `
+  <table class="bazi-table">
+    <tr><th>四柱</th><td class="head">年柱</td><td class="head">月柱</td><td class="head">日柱</td><td class="head">时柱</td></tr>
+    <tr><th>主星</th>${stemStars.map(x=>`<td class="star">${x}</td>`).join("")}</tr>
+    <tr><th>天干</th>${r.stems.map(x=>`<td class="stem">${tokenHTML(x)}</td>`).join("")}</tr>
+    <tr class="score-summary-row"><th class="score-row-label">天干分</th>${stemScoreCells}</tr>
+    <tr><th>地支</th>${r.branches.map(x=>`<td class="branch"><span class="eflag ${elClass(HIDDEN[x][0][0])}"><span>${x}</span><span class="eicon">${elIconByElement(EL[HIDDEN[x][0][0]])}</span></span></td>`).join("")}</tr>
+    <tr class="score-summary-row"><th class="score-row-label">地支分</th>${branchScoreCells}</tr>
+    <tr><th>藏干</th>${r.branches.map(x=>`<td class="hiddenstem">${HIDDEN[x].map(y=>`<span class="eflag ${elClass(y[0])}"><span>${y[0]}</span><span class="eicon">${elIconByElement(EL[y[0]])}</span></span>·${tenGod(y[0],r.dmStem)}`).join("<br>")}</td>`).join("")}</tr>
+  </table>`;
+}
+function showScoreDetail(id){
+  document.querySelectorAll(".score-detail-wrap").forEach(el=>el.classList.remove("open"));
+  const el=document.getElementById(id);
+  if(el){
+    el.classList.add("open");
+    el.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+}
+
+function calc(){
+  const cols=["year","month","day","hour"].map(id=>document.getElementById(id).value);
+  if(cols.some(x=>!x))throw new Error("请先把四柱全部选好。");
+  const stems=cols.map(x=>x[0]),branches=cols.map(x=>x[1]),dmStem=stems[2],dm=EL[dmStem],month=branches[1];
+  const pwr={"木":0,"火":0,"土":0,"金":0,"水":0},stemRecs=[],branchRecs=[],relationLogs=[];
+
+  [{idx:0,key:"yearStem",name:"年干"},{idx:1,key:"monthStem",name:"月干"},{idx:3,key:"hourStem",name:"时干"}].forEach(d=>{
+    const ch=stems[d.idx],el=EL[ch],r=rel5(el,dm),state=stateFor(el,month),season=COEF[state],root=rootInfo(ch,branches);
+    const value=W[d.key]*season*root.mult; add(pwr,el,value);
+    stemRecs.push({idx:d.idx,name:d.name,ch,el,r,tg:tenGod(ch,dmStem),state,season,root,value,base:W[d.key]});
+  });
+
+  [{idx:0,key:"yearBranch",name:"年支"},{idx:1,key:"monthBranch",name:"月支"},{idx:2,key:"dayBranch",name:"日支"},{idx:3,key:"hourBranch",name:"时支"}].forEach(d=>{
+    const br=branches[d.idx],rec={idx:d.idx,name:d.name,br,base:W[d.key],parts:[],contrib:{},mods:[],modDetails:[]};
+    HIDDEN[br].forEach(([hs,ratio])=>{
+      const el=EL[hs],r=rel5(el,dm),state=stateFor(el,month),season=COEF[state],transparent=stems.includes(hs)?1.10:1;
+      const value=W[d.key]*ratio*season*transparent; add(rec.contrib,el,value);
+      rec.parts.push({hs,el,r,tg:tenGod(hs,dmStem),ratio,state,season,transparent,value});
+    });
+    branchRecs.push(rec);
+  });
+
+  function visibleEl(el){return stems.some(s=>EL[s]===el)}
+  function clashed(br){return branches.includes(CLASH[br])}
+  function transform(group,share,type){
+    if(!group.members.every(x=>branches.includes(x)))return;
+    const st=stateFor(group.to,month),can=(COEF[st]>=1.20||visibleEl(group.to))&&!group.members.some(clashed);
+    if(can){
+      branchRecs.forEach(b=>{
+        if(group.members.includes(b.br)){
+          const before={...b.contrib};
+          const t=bTotal(b);Object.keys(b.contrib).forEach(e=>b.contrib[e]*=(1-share));add(b.contrib,group.to,t*share);b.mods.push(`${group.name}成势`);
+          b.modDetails.push({name:`${group.name}成势`,before,after:{...b.contrib},note:`其中${Math.round(share*100)}%的原有力量按${group.to}重新归类`});
+        }
+      });
+      relationLogs.push({text:`${group.name}具备成势条件，${group.to}的力量被进一步集中。`,branches:group.members});
+    }else{
+      branchRecs.forEach(b=>{
+        if(group.members.includes(b.br)){
+          b.modDetails.push({name:`${group.name}合而不化`,before:{...b.contrib},after:{...b.contrib},note:`条件不足，本项不改变分数`});
+        }
+      });
+      relationLogs.push({text:`命局出现${group.name}，但化神的季节力量、透出或冲破条件不足，因此只看作有合意，不直接把三支全部化成${group.to}。`,branches:group.members});
+    }
+  }
+  MEET.forEach(g=>transform(g,.75,"三会"));TRINES.forEach(g=>transform(g,.65,"三合"));
+
+  SIX.forEach(g=>{
+    if(branches.includes(g.a)&&branches.includes(g.b)){
+      const st=stateFor(g.to,month),can=COEF[st]>=1.20&&visibleEl(g.to)&&!clashed(g.a)&&!clashed(g.b);
+      const list=branchRecs.filter(x=>x.br===g.a||x.br===g.b);
+      if(can){
+        list.forEach(b=>{
+          const before={...b.contrib};
+          const t=bTotal(b);Object.keys(b.contrib).forEach(e=>b.contrib[e]*=.60);add(b.contrib,g.to,t*.40);b.mods.push(`${g.a}${g.b}六合部分成化`);
+          b.modDetails.push({name:`${g.a}${g.b}六合部分成化`,before,after:{...b.contrib},note:`40%的原有力量按${g.to}重新归类`});
+        });
+        relationLogs.push({text:`${g.a}${g.b}六合，化神${g.to}有月令和天干支持，因此按部分成化处理。`,branches:[g.a,g.b]});
+      }else{
+        list.forEach(b=>{
+          const before={...b.contrib};
+          Object.keys(b.contrib).forEach(e=>b.contrib[e]*=.95);b.mods.push(`${g.a}${g.b}合而不化`);
+          b.modDetails.push({name:`${g.a}${g.b}合而不化`,before,after:{...b.contrib},note:`只按牵制处理，原有力量保留95%`});
+        });
+        relationLogs.push({text:`${g.a}${g.b}虽然六合，但成化条件不足，所以只形成牵制，不直接改成${g.to}。`,branches:[g.a,g.b]});
+      }
+    }
+  });
+
+  const seen=new Set();
+  Object.keys(CLASH).forEach(a=>{
+    const b=CLASH[a],key=[a,b].sort().join("");if(seen.has(key))return;seen.add(key);
+    if(branches.includes(a)&&branches.includes(b)){
+      const A=branchRecs.filter(x=>x.br===a),B=branchRecs.filter(x=>x.br===b);
+      const ta=A.reduce((s,x)=>s+bTotal(x),0)/A.length,tb=B.reduce((s,x)=>s+bTotal(x),0)/B.length;
+      const ratio=Math.max(ta,tb)/Math.max(.0001,Math.min(ta,tb));let ma=.75,mb=.75;
+      if(ratio>=1.25){if(ta>tb){ma=.90;mb=.55}else{ma=.55;mb=.90}}
+      A.forEach(x=>{
+        const before={...x.contrib};
+        Object.keys(x.contrib).forEach(e=>x.contrib[e]*=ma);x.mods.push(`${a}${b}冲`);
+        x.modDetails.push({name:`${a}${b}冲`,before,after:{...x.contrib},note:`本支力量保留${Math.round(ma*100)}%`});
+      });
+      B.forEach(x=>{
+        const before={...x.contrib};
+        Object.keys(x.contrib).forEach(e=>x.contrib[e]*=mb);x.mods.push(`${a}${b}冲`);
+        x.modDetails.push({name:`${a}${b}冲`,before,after:{...x.contrib},note:`本支力量保留${Math.round(mb*100)}%`});
+      });
+      relationLogs.push({text:`${a}${b}相冲。两支力量${ratio<1.25?"接近，因此双方都会明显受损":"差距较大，因此弱的一方受损更多，强的一方也受到牵制"}。`,branches:[a,b]});
+    }
+  });
+  function apply(chars,mult,msg){
+    branchRecs.forEach(b=>{
+      if(chars.includes(b.br)){
+        const before={...b.contrib};
+        Object.keys(b.contrib).forEach(e=>b.contrib[e]*=mult);b.mods.push(msg);
+        b.modDetails.push({name:msg,before,after:{...b.contrib},note:`本支力量保留${Math.round(mult*100)}%`});
+      }
+    })
+  }
+  if(branches.includes("子")&&branches.includes("卯")){apply(["子","卯"],.90,"子卯刑");relationLogs.push({text:"子卯相刑，相关地支的有效力量会有一定折损。",branches:["子","卯"]})}
+  [["寅","巳","申"],["丑","未","戌"]].forEach(set=>{if(set.every(x=>branches.includes(x))){apply(set,.90,`${set.join("")}三刑`);relationLogs.push({text:`${set.join("")}三刑齐，相关地支的有效力量会有一定折损。`,branches:set})}});
+  ["辰","午","酉","亥"].forEach(x=>{if(branches.filter(b=>b===x).length>=2){apply([x],.90,`${x}${x}自刑`);relationLogs.push({text:`命局出现${x}${x}自刑，${x}支力量略作折损。`,branches:[x]})}});
+  HARM.forEach(([a,b])=>{if(branches.includes(a)&&branches.includes(b)){apply([a,b],.95,`${a}${b}害`);relationLogs.push({text:`${a}${b}相害，作为较轻的结构干扰处理。`,branches:[a,b]})}});
+  BREAK.forEach(([a,b])=>{if(branches.includes(a)&&branches.includes(b)){apply([a,b],.97,`${a}${b}破`);relationLogs.push({text:`${a}${b}相破，作为轻微的结构干扰处理。`,branches:[a,b]})}});
+
+  branchRecs.forEach(b=>Object.entries(b.contrib).forEach(([e,v])=>add(pwr,e,v)));
+  const suppEls=ELEMENTS.filter(e=>supportRel(rel5(e,dm))),oppEls=ELEMENTS.filter(e=>!suppEls.includes(e));
+  const support=suppEls.reduce((s,e)=>s+pwr[e],0),oppose=oppEls.reduce((s,e)=>s+pwr[e],0),total=support+oppose,score=total?support/total*100:50;
+  const dmState=stateFor(dm,month),dmCoef=COEF[dmState],strongRoot=branches.some(br=>EL[HIDDEN[br][0][0]]===dm);
+  let label,pattern;
+  if(score<=.05){label="从弱";pattern="命局中几乎没有能够有效生扶日主的力量，官杀、食伤和财的力量占据明显优势。";}
+  else if(score>=99.95){label="从强";pattern="命局中几乎全部是印星和比劫在生扶日主，官杀、食伤和财没有形成有效制约。";}
+  else if(score<=10&&dmCoef<=.90&&!strongRoot){label="从弱";pattern="日主极弱，同时失令又没有本气强根，按本工具规则进入从弱。";}
+  else if(score>=90&&(dmCoef>=1.20||strongRoot)&&oppose/total<=.10){label="从强";pattern="日主极强，并且得令或有强根，与主要格局相反的力量又非常少，按本工具规则进入从强。";}
+  else if(score<50){label=score<=10?"极弱身弱":"身弱";pattern="生扶日主的印星、比劫力量较少，而官杀、食伤、财对日主的克制、泄耗更强，因此判断为身弱。";}
+  else{label=score>=90?"极强身强":"身强";pattern="生扶日主的印星、比劫力量达到或超过官杀、食伤、财的克制与泄耗，因此判断为身强。";}
+  const useSupport=label==="从强"||label.includes("身弱");
+  return {cols,stems,branches,dmStem,dm,month,dmState,stemRecs,branchRecs,relationLogs,pwr,suppEls,oppEls,support,oppose,total,score,label,pattern,strongRoot,fav:useSupport?suppEls:oppEls,avoid:useSupport?oppEls:suppEls};
+}
+
+function f(x){return String(Math.round(Number(x)))}
+function relationCN(r){
+  return {"比劫":"与日主同类，直接帮身","印":"生扶日主","食伤":"由日主所生，会泄日主之气","财":"由日主去克，需要耗费日主力量","官杀":"直接克制日主"}[r]||"";
+}
+function signedDelta(support,oppose,totalPower){
+  return totalPower ? 50*(support-oppose)/totalPower : 0;
+}
+function signedText(x){
+  if(Math.abs(x)<0.0001) return "0.0";
+  return `${x>0?"+":""}${f(x)}`;
+}
+function scoreBox(delta,running,formula=""){
+  const cls=delta>=0?"plus":"minus";
+  return `<div class="scoreline">
+    <div class="scorepart delta ${cls}"><span>本项影响</span><b>${signedText(delta)} 分</b></div>
+    <div class="scorepart running"><span>当前旺衰分</span><b>${f(running)} 分</b></div>
+  </div>${formula?`<div class="scoreformula">${formula}</div>`:""}`;
+}
+function contributionFromMap(map,dm){
+  let support=0,oppose=0;
+  Object.entries(map).forEach(([e,v])=>{
+    if(supportRel(rel5(e,dm))) support+=v;
+    else oppose+=v;
+  });
+  return {support,oppose};
+}
+function pointFromMap(map,dm,totalPower){
+  const c=contributionFromMap(map,dm);
+  return signedDelta(c.support,c.oppose,totalPower);
+}
+function allocateIntegerBreakdown(items,targetTotal){
+  if(!items.length) return [];
+  let exactRunning=0,shownRunning=0;
+  return items.map((item,i)=>{
+    exactRunning += item.exact;
+    let shown;
+    if(i===items.length-1){
+      shown=targetTotal-shownRunning;
+    }else{
+      const next=Math.round(exactRunning);
+      shown=next-shownRunning;
+      shownRunning=next;
+    }
+    if(i===items.length-1) shownRunning+=shown;
+    return {...item,shown};
+  });
+}
+function breakdownScoreClass(n){
+  return n>0?"plus":n<0?"minus":"zero";
+}
+function branchBreakdownHTML(b,r,targetShown){
+  const items=[];
+
+  b.parts.forEach(x=>{
+    const isSupp=supportRel(x.r);
+    const exact=signedDelta(isSupp?x.value:0,isSupp?0:x.value,r.total);
+    const trans=x.transparent>1?`；透干修正110%`:"";
+    items.push({
+      name:`${x.hs}${x.el} ${Math.round(x.ratio*100)}%（${x.tg}）`,
+      note:`月令${x.state}，按${Math.round(x.season*100)}%${trans}`,
+      exact
+    });
+  });
+
+  (b.modDetails||[]).forEach(m=>{
+    const before=pointFromMap(m.before,r.dm,r.total);
+    const after=pointFromMap(m.after,r.dm,r.total);
+    items.push({
+      name:m.name,
+      note:m.note||"结构修正",
+      exact:after-before
+    });
+  });
+
+  const allocated=allocateIntegerBreakdown(items,targetShown);
+  return `<div class="breakdown">
+    <div class="breakdown-head">${b.name}${b.br}基础权重 ${b.base} 分，下面逐项说明这 ${b.base} 分如何经过藏干、月令、透干和结构关系，最后变成本位置的加减分：</div>
+    ${allocated.map(x=>`<div class="breakdown-row">
+      <div class="breakdown-name">${x.name}<small>${x.note}</small></div>
+      <div class="breakdown-score ${breakdownScoreClass(x.shown)}">${scoreText(x.shown)} 分</div>
+    </div>`).join("")}
+    <div class="breakdown-total"><span>本位置最终</span><span class="breakdown-score ${breakdownScoreClass(targetShown)}">${scoreText(targetShown)} 分</span></div>
+  </div>`;
+}
+function makeCard(title,body,chart,scoreHtml="",summary=null,detailId=""){
+  return `<div class="explain">
+    <div class="explain-title">${title}</div>
+    <div class="explain-body">
+      ${chart?`<div class="mini-wrap">${chart}</div>`:""}
+      <div id="${detailId}" class="detail-panel">
+        <p>${body}</p>
+        ${scoreHtml}
+      </div>
+    </div>
+  </div>`;
+}
+function makeStaticCard(title,body,chart,extra=""){
+  return `<div class="explain">
+    <div class="explain-title">${title}</div>
+    <div class="explain-body">
+      ${chart?`<div class="mini-wrap">${chart}</div>`:""}
+      <p>${body}</p>
+      ${extra}
+    </div>
+  </div>`;
+}
+
+function render(r){
+  document.getElementById("result").classList.remove("hidden");
+  // 原局表稍后在分数映射建立后一次性渲染
+  document.getElementById("label").textContent=r.label;
+  document.getElementById("score").textContent=String(Math.round(r.score));
+  document.getElementById("dmText").textContent=`${r.dmStem}${r.dm}日主｜${r.month}月｜月令状态：${r.dmState}`;
+  document.getElementById("finalRunning").textContent=Math.round(r.score)+" 分";
+  document.getElementById("fav").innerHTML=r.fav.map(e=>`<span class="tag">${e}（${rel5(e,r.dm)}）</span>`).join("");
+  document.getElementById("avoid").innerHTML=r.avoid.map(e=>`<span class="tag">${e}（${rel5(e,r.dm)}）</span>`).join("");
+
+  let reason="";
+  if(r.label==="从强"){
+    reason=`从强说明命局中的印星、比劫已经形成明显优势，取用时继续顺着这种主要力量，因此印、比劫为喜；官杀、食伤、财会削弱这种整体趋势，所以为忌。`;
+  }else if(r.label==="从弱"){
+    reason=`从弱说明日主本身力量极弱，命局主要由官杀、食伤、财的力量主导，因此官杀、食伤、财为喜；印星和比劫会重新扶起日主，反而破坏原有格局，所以为忌。`;
+  }else if(r.label.includes("身弱")){
+    reason=`身弱说明日主自身力量不足，需要印星来生扶、比劫来帮扶，因此印、比劫为喜；官杀会克身，食伤会泄身，财星会耗身，所以官杀、食伤、财为忌。`;
+  }else{
+    reason=`身强说明日主自身力量已经偏多，需要通过官杀克制、食伤泄秀、财星消耗来取得平衡，因此官杀、食伤、财为喜；印星和比劫继续生扶日主，会让日主更强，所以为忌。`;
+  }
+  document.getElementById("favorReason").textContent=reason;
+
+  let cards=[];
+  let runningScore=50;
+  let detailCounter=0;
+  const scoreMap={stems:{},branches:{}};
+  const detailBlocks=[];
+
+  function addScoreDetail(kind,colIndex,title,body,supportPart,opposePart,formula){
+    const exactDelta=signedDelta(supportPart,opposePart,r.total);
+    const beforeExact=runningScore;
+    const afterExact=beforeExact+exactDelta;
+
+    // 展示层按“累计值取整”分配每一步整数分。
+    // 这样每一步都是整数，且所有步骤相加后一定与最终整数总分一致。
+    const beforeShown=Math.round(beforeExact);
+    const afterShown=Math.round(afterExact);
+    const shownDelta=afterShown-beforeShown;
+
+    runningScore=afterExact;
+    const id=`score_detail_${detailCounter++}`;
+    scoreMap[kind][colIndex]={delta:shownDelta,running:afterShown,id,exactDelta,exactRunning:afterExact};
+    const detailFormula=typeof formula==="function"?formula(shownDelta):formula;
+    detailBlocks.push(`
+      <div id="${id}" class="score-detail-wrap">
+        <div class="score-detail-title">${title}｜${scoreText(shownDelta)}分</div>
+        <div class="score-detail-text">${body}</div>
+        <div class="scoreline">
+          <div class="scorepart delta ${shownDelta>=0?"plus":"minus"}"><span>本项影响</span><b>${scoreText(shownDelta)} 分</b></div>
+          <div class="scorepart running"><span>当前旺衰分</span><b>${afterShown} 分</b></div>
+        </div>
+        <div class="score-detail-formula">${detailFormula}</div>
+      </div>
+    `);
+  }
+
+  // 按展示顺序：月支 -> 年干 -> 月干 -> 时干 -> 年支 -> 日支 -> 时支
+  // 分数最终仍严格等于原模型结果，但表格会把所有位置一次性展示出来。
+  const monthRec=r.branchRecs.find(x=>x.idx===1);
+  const monthC=contributionFromMap(monthRec.contrib,r.dm);
+  const monthPartsFormula=monthRec.parts.map(x=>`${x.hs}${x.el} ${Math.round(x.ratio*100)}%（${x.tg}）`).join("；");
+  addScoreDetail(
+    "branches",1,
+    `月支${monthRec.br}：${r.dmStem}${r.dm}生在${r.month}月`,
+    `${r.month}月是全局权重最大的位置。${r.dmStem}${r.dm}在这个月令中处于“${r.dmState}”。月支内部同时存在的不同藏干会先分别判断，再相抵成这一支唯一的净影响。`,
+    monthC.support,monthC.oppose,
+    shownDelta=>branchBreakdownHTML(monthRec,r,shownDelta)
+  );
+
+  r.stemRecs.forEach(x=>{
+    const pos=["年干","月干","日干","时干"][x.idx];
+    const isSupp=supportRel(x.r);
+    const s=isSupp?x.value:0,o=isSupp?0:x.value;
+    const rootTxt=x.root.details.length?`地支中还找到${x.root.details.join("、")}，所以这股力量有根。`:`地支中没有明显同五行根，因此作用相对更浮。`;
+    addScoreDetail(
+      "stems",x.idx,
+      `${pos}${x.ch}：${x.tg}`,
+      `${x.ch}对${r.dmStem}${r.dm}来说属于${x.tg}，${relationCN(x.r)}。${x.el}在${r.month}月处于“${x.state}”。${rootTxt}`,
+      s,o,
+      `${x.name}基础权重${x.base}分 × 月令强弱${Math.round(x.season*100)}% × 通根修正${Math.round(x.root.mult*100)}% → 得到约${Math.round(x.value)}份有效力量，因此这一项表现为${isSupp?"加分":"减分"}。`
+    );
+  });
+
+  r.branchRecs.filter(b=>b.idx!==1).forEach(b=>{
+    const pos=["年支","月支","日支","时支"][b.idx];
+    const c=contributionFromMap(b.contrib,r.dm);
+    const parts=b.parts.map(x=>`${x.hs}${x.el}（${x.tg}，约${Math.round(x.ratio*100)}%）`).join("；");
+    const detail=Object.entries(b.contrib).map(([e,v])=>`${e}${Math.round(v)}`).join("、");
+    addScoreDetail(
+      "branches",b.idx,
+      `${pos}${b.br}：藏干合并后取净影响`,
+      `${b.br}内部拆成${parts}。这些力量有的帮日主、有的克泄耗日主，先在这一支内部相抵，然后整支只进入一次加减分。${b.mods.length?`同时受到${b.mods.join("、")}修正。`:""}`,
+      c.support,c.oppose,
+      shownDelta=>branchBreakdownHTML(b,r,shownDelta)
+    );
+  });
+
+  // 原局主表：一次性展示全部天干分 / 地支分
+  document.getElementById("mainChart").innerHTML=fullChartHTML(r,scoreMap);
+
+  // 详细解释统一放在原局表下，点击任意分数打开对应项
+  const scoreDetailsHtml=`
+    <div class="note" style="margin-top:10px">点击上方任意“天干分 / 地支分”查看详细拆分：每个藏干分别加减多少分，以及合、冲、刑、害等结构关系又调整了多少分。</div>
+    ${detailBlocks.join("")}
+  `;
+  document.getElementById("mainChart").insertAdjacentHTML("beforeend",scoreDetailsHtml);
+
+  // 结构修正独立说明，但不重复计分
+  r.relationLogs.forEach(log=>{
+    cards.push(makeStaticCard(
+      `原局结构修正：已计入对应地支`,
+      `${log.text} 这部分已经进入上面对应“地支分”的计算，不再单独加减一次。`,
+      "",
+      `<div class="scoreformula">结构关系只改变对应地支原来的分数，不另起一项。</div>`
+    ));
+  });
+
+  // 汇总核对表按固定顺序展示
+  const summaryRows=[];
+  summaryRows.push({name:`月支${monthRec.br}`,item:scoreMap.branches[1]});
+  [0,1,3].forEach(i=>summaryRows.push({name:`${["年干","月干","日干","时干"][i]}${r.stems[i]}`,item:scoreMap.stems[i]}));
+  [0,2,3].forEach(i=>summaryRows.push({name:`${["年支","月支","日支","时支"][i]}${r.branches[i]}`,item:scoreMap.branches[i]}));
+  const rowsHtml=summaryRows.map(x=>`<tr><td>${x.name}</td><td>${scoreText(x.item.delta)}</td><td>${f(x.item.running)}</td></tr>`).join("");
+  const tableHtml=`<table class="total-table">
+    <tr><th>项目</th><th>本项加减</th><th>当前分</th></tr>
+    ${rowsHtml}
+    <tr><td>最终</td><td>—</td><td>${f(r.score)}</td></tr>
+  </table>`;
+
+  cards.push(makeStaticCard(
+    `最终：${Math.round(r.score)}分｜${r.label}`,
+    `印星、比劫提高旺衰分；官杀、食伤、财降低旺衰分。上面“天干分”和“地支分”已经把所有位置的加减分一次性列出，这里只负责核对最终结果。${r.pattern}`,
+    "",
+    `${tableHtml}<div class="scoreformula">最终得分 = <b>${Math.round(r.score)} 分</b>。低于50分归身弱，50分及以上归身强；极端分数再结合得令和强根判断从格。</div>`
+  ));
+
+  cards.push(makeStaticCard(
+    `喜用：${r.fav.join("、")}｜忌：${r.avoid.join("、")}`,
+    reason,
+    "",
+    `<div class="scoreformula">喜忌依据最终确定的“${r.label}”判断，不再改变旺衰分。</div>`
+  ));
+
+  document.getElementById("explanations").innerHTML=cards.join("");
+
+  document.getElementById("five").innerHTML=ELEMENTS.map(e=>`<div><span>${e}</span><b>${f(r.pwr[e])}</b></div>`).join("");
+
+  const tech=[];
+  r.stemRecs.forEach(x=>tech.push(`${x.name}${x.ch}：位置基础${x.base}分 × 月令${Math.round(x.season*100)}% × 通根${Math.round(x.root.mult*100)}% → 约${Math.round(x.value)}份有效力量`));
+  r.branchRecs.forEach(b=>tech.push(`${b.name}${b.br}：${Object.entries(b.contrib).map(([e,v])=>e+Math.round(v)).join(" / ")}${b.mods.length?"；结构修正："+b.mods.join("、"):""}`));
+  tech.push(`生扶有效力量≈${Math.round(r.support)}`);
+  tech.push(`克泄耗有效力量≈${Math.round(r.oppose)}`);
+  tech.push(`最终旺衰分=${Math.round(r.score)}分`);
+  document.getElementById("technical").textContent=tech.join("\n");
+
+  document.getElementById("rules").textContent=`
+位置基础权重：年干8、月干12、时干12、年支4、月支40、日支14、时支10。日干作为日主，不直接计分。
+
+月令旺衰：旺按140%，相按120%，休按90%，囚按70%，死按50%。
+春木旺、夏火旺、秋金旺、冬水旺；辰戌丑未按土季处理。
+
+地支藏干：三藏干按60%/30%/10%，两藏干按70%/30%，单藏干100%。
+
+通根：本气根、中气根、余气根分别增强天干实际作用，累计设置上限。
+透干：地支藏干若同一个天干在四柱天干中出现，该藏干作用略增强。
+
+合冲刑害：三会、三合、六合达到条件才改变力量归属；六冲根据双方原有强弱决定受损程度；刑、害、破作为较轻修正。
+
+最终把全部有效力量分成两边：
+印、比劫 = 生扶日主。
+官杀、食伤、财 = 克、泄、耗日主。
+生扶占全部有效力量的比例转成0—100旺衰分。
+低于50归身弱，50及以上归身强；极端接近0或100时再结合得令和强根判断从格。
+
+这些具体比例和系数是本工具为了把“得令、得地、通根、透干、合冲”等命理概念变成可重复执行的计算规则而设定的量化参数。 页面统一显示整数分；内部计算保留精度，再用“累计值取整”的方式分配每一步整数加减，因此逐项相加与最终总分始终一致。`.trim();
+}
+
+document.getElementById("example").onclick=()=>{
+  const vals=["壬辰","庚戌","甲申","甲戌"];
+  ["year","month","day","hour"].forEach((id,i)=>document.getElementById(id).value=vals[i]);
+};
+document.getElementById("calc").onclick=()=>{
+  document.getElementById("err").textContent="";
+  try{const r=calc();render(r);document.getElementById("result").scrollIntoView({behavior:"smooth",block:"start"});}
+  catch(e){document.getElementById("err").textContent="计算时出现程序异常，请刷新后重试。错误信息："+e.message;document.getElementById("result").classList.add("hidden")}
+};
+</script>
+</body>
+</html>
